@@ -36,14 +36,13 @@ android {
     }
    }
 
-    defaultConfig {
-        applicationId = "com.anvil.hr"
-        minSdk = flutter.minSdkVersion      // GPS / background services require 23+
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
-        multiDexEnabled = true
-    }
+defaultConfig {
+    applicationId = "..."
+    minSdk = 26 // Change from flutter.minSdkVersion or 24 to 26
+    targetSdk = flutter.targetSdkVersion
+    versionCode = flutter.versionCode
+    versionName = flutter.versionName
+}
 
     signingConfigs {
         if (hasReleaseKey) {
