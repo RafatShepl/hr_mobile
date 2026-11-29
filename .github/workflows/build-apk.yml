@@ -3,7 +3,7 @@ name: Build Flutter APK
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch: # Allows you to trigger builds manually from the GitHub Actions tab
+  workflow_dispatch:
 
 jobs:
   build-apk:
@@ -16,14 +16,14 @@ jobs:
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
-          cache: true # Caches Flutter SDK and pub packages for faster future runs
+          channel: stable
+          cache: true
 
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
@@ -35,12 +35,57 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
+      # Print the actual manifest used by GitHub
+      - name: Verify Android Manifest
+        run: |
+          echo "========== MANIFEST =========="
+          cat android/app/src/main/AndroidManifest.xml
+          echo "============================"
+
+      # Ensure the Android namespace is correct
+      - name: Validate Android Manifest Namespace
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+
+          expected = "http://schemas.android.com/apk/res/android"
+          actual = root.attrib.get("xmlns:android")
+
+          print("Manifest XML is valid")
+          print("Root element:", root.tag)
+          print("Android namespace:", actual)
+
+          content = open(path, encoding="utf-8").read()
+
+          if "http://android.com" in content:
+              raise SystemExit("ERROR: Incorrect Android namespace detected!")
+
+          if expected not in content:
+              raise SystemExit("ERROR: Correct Android namespace is missing!")
+
+          print("Android namespace validation passed")
+          PY
+
       - name: Install Flutter packages
         run: flutter pub get
 
+      # Clean old generated files
+      - name: Clean Flutter Build
+        run: flutter clean
+
+      - name: Clean Gradle Build
+        working-directory: android
+        run: ./gradlew clean
+
+      # Build APK
       - name: Build Release APK (arm64)
         run: flutter build apk --release --target-platform android-arm64
 
+      # Upload generated APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

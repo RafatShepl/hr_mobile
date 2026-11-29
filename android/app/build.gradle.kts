@@ -37,7 +37,7 @@ android {
    }
 
 defaultConfig {
-    applicationId = "..."
+    applicationId = "com.anvil.hr"
     minSdk = 26 // Change from flutter.minSdkVersion or 24 to 26
     targetSdk = flutter.targetSdkVersion
     versionCode = flutter.versionCode
