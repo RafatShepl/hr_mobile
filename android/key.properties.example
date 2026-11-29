@@ -1,0 +1,10 @@
+# =====================================================================
+# Anvil HR — Android signing config (TEMPLATE)
+# Copy this file to key.properties and fill in real values.
+# DO NOT commit key.properties — it is in .gitignore.
+# =====================================================================
+
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=anvil
+storeFile=/absolute/path/to/anvil-release.keystore

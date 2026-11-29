@@ -1,0 +1,26 @@
+<!--
+  Add these keys to ios/Runner/Info.plist after running `flutter create .`
+  in the mobile directory. iOS requires these descriptions for the App Store.
+-->
+
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>يحتاج التطبيق لموقعك لتسجيل الحضور وتتبع المهام الميدانية.</string>
+
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>يحتاج التطبيق لتتبع موقعك حتى لما التطبيق في الخلفية لمتابعة المهام الميدانية.</string>
+
+<key>NSLocationAlwaysUsageDescription</key>
+<string>يحتاج التطبيق لتتبع موقعك في الخلفية.</string>
+
+<key>NSCameraUsageDescription</key>
+<string>يحتاج التطبيق للكاميرا لتسجيل سيلفي الحضور وإرفاق صور للمهام.</string>
+
+<key>NSPhotoLibraryUsageDescription</key>
+<string>يحتاج التطبيق للوصول للصور لإرفاقها في المهام والمحادثات.</string>
+
+<key>UIBackgroundModes</key>
+<array>
+    <string>location</string>
+    <string>fetch</string>
+    <string>remote-notification</string>
+</array>
