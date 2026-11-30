@@ -7,6 +7,12 @@
 # Flutter — always keep
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+-keep class com.anvil.hr.** { *; }
+
+# Play Core is loaded by reflection. R8 strips it in the release APK
+# (the build GitHub Actions produces) and the process dies on launch.
+-keep class com.google.android.play.core.** { *; }
+-dontwarn com.google.android.play.core.**
 
 # Firebase Messaging
 -keep class com.google.firebase.** { *; }
