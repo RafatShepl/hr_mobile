@@ -1,19 +1,15 @@
-import 'package:flutter/foundation.dart';
-
 /// API endpoint configuration.
 ///
-/// On the web (Chrome) we use localhost.
-/// On the Android emulator we use 10.0.2.2 which routes to the host machine.
-/// On a physical device replace `_androidEmulator` with the machine's LAN IP.
+/// Default is the LAN server. Override at build/run time without code changes:
+///   flutter run --dart-define=API_BASE_URL=https://api.anvil-hr.com
+///   flutter build apk --release --dart-define=API_BASE_URL=https://api.anvil-hr.com
 class ApiConfig {
-  static const String _web = 'http://192.168.10.147:8080';
-  static const String _androidEmulator = 'http://10.0.2.2:8000';
-  // static const String _physicalDevice = 'http://192.168.1.10:8000';
+  static const String _defaultBaseUrl = 'http://192.168.10.147:8080';
 
-  static String get baseUrl {
-    if (kIsWeb) return _web;
-    return _androidEmulator;
-  }
+  static String get baseUrl => const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: _defaultBaseUrl,
+      );
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
@@ -73,4 +69,3 @@ class JitsiConfig {
   /// public Jitsi server.
   static const String roomPrefix = 'AnvilHR';
 }
-
