@@ -83,7 +83,7 @@ jobs:
 
       # Build APK
       - name: Build Release APK (arm64)
-        run: flutter build apk --release --verbose
+        run: flutter build apk --release 
 
       # Upload generated APK
       - name: Upload APK
