@@ -132,4 +132,3 @@ mobile/
 **على Android Emulator**: لازم `baseUrl` يكون `http://10.0.2.2:8000` (مش `localhost`).
 
 **Permissions على Android 13+**: التطبيق هيطلب صلاحيات الموقع والكاميرا أول مرة. لو رفضتها، شيلهم من إعدادات الجهاز > التطبيق.
-"# hr_mobile" 

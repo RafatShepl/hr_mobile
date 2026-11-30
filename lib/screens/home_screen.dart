@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/attendance_provider.dart';
+import '../providers/notification_provider.dart';
 import '../providers/task_provider.dart';
+import '../utils/date_format.dart';
 import 'attendance_screen.dart';
 import 'tasks_screen.dart';
 import 'chat_list_screen.dart';
@@ -70,6 +72,7 @@ class _HomeTab extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final att = context.watch<AttendanceProvider>();
     final tasks = context.watch<TaskProvider>();
+    final unread = context.watch<NotificationProvider>().unread;
 
     return Scaffold(
       backgroundColor: AppColors.gray50,
@@ -113,13 +116,18 @@ class _HomeTab extends StatelessWidget {
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const NotificationsScreen()),
                         ),
-                        child: Container(
-                          width: 40, height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
+                        child: Badge(
+                          isLabelVisible: unread > 0,
+                          label: Text(unread > 9 ? '9+' : '$unread'),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.notifications_outlined, color: Colors.white),
                           ),
-                          child: const Icon(Icons.notifications_outlined, color: Colors.white),
                         ),
                       ),
                     ],
@@ -141,23 +149,43 @@ class _HomeTab extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 att.today?.checkIn != null
-                                    ? '⏰ ${att.today!.checkIn!.hour.toString().padLeft(2, '0')}:${att.today!.checkIn!.minute.toString().padLeft(2, '0')}'
+                                    ? '⏰ ${fmtTime12(att.today!.checkIn)}'
                                     : '⏰ لم يسجل بعد',
                                 style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                               ),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: att.isCheckedIn ? AppColors.success : Colors.white24,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            att.isCheckedIn ? 'حاضر' : 'غير حاضر',
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: att.isCheckedIn ? AppColors.success : Colors.white24,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                att.isCheckedIn
+                                    ? (att.isCheckedOut ? 'انصرف' : 'حاضر')
+                                    : 'غير حاضر',
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            if (att.geofence.inside != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                att.geofence.inside == true ? 'داخل الشركة' : 'خارج الشركة',
+                                style: TextStyle(
+                                  color: att.geofence.inside == true
+                                      ? const Color(0xFFbbf7d0)
+                                      : const Color(0xFFfecaca),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
@@ -219,8 +247,8 @@ class _HomeTab extends StatelessWidget {
                 children: [
                   Expanded(child: _StatCard(
                     label: '⏱️ ساعات اليوم',
-                    value: att.today?.workHours.toStringAsFixed(1) ?? '0.0',
-                    delta: 'ساعة',
+                    value: att.workedHoursLabel,
+                    delta: att.workedHoursUnit,
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: _StatCard(

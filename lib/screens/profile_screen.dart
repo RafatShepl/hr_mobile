@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
+import 'personal_data_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -45,28 +47,18 @@ class ProfileScreen extends StatelessWidget {
             leading: const Icon(Icons.person_outline),
             title: const Text('بياناتي الشخصية'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
-            tileColor: Colors.white,
-          ),
-          ListTile(
-            leading: const Icon(Icons.beach_access_outlined),
-            title: const Text('رصيد الإجازات'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
-            tileColor: Colors.white,
-          ),
-          ListTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text('قسائم الراتب'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PersonalDataScreen()),
+            ),
             tileColor: Colors.white,
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('الإعدادات'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
             tileColor: Colors.white,
           ),
 

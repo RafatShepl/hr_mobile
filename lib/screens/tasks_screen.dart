@@ -42,11 +42,6 @@ class TasksScreen extends StatelessWidget {
                     ],
                   ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
-        backgroundColor: AppColors.primary,
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }

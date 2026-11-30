@@ -27,6 +27,12 @@ class AuthService {
     return Map<String, dynamic>.from(resp.data);
   }
 
+  /// Update the current user's personal fields (PATCH /api/me/).
+  Future<Map<String, dynamic>> updateMe(Map<String, dynamic> data) async {
+    final resp = await _api.dio.patch(ApiConfig.me, data: data);
+    return Map<String, dynamic>.from(resp.data);
+  }
+
   Future<void> logout() async {
     await _api.clearTokens();
   }

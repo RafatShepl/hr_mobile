@@ -26,6 +26,7 @@ class ApiConfig {
   static const String checkIn = '/api/attendance/check_in/';
   static const String checkOut = '/api/attendance/check_out/';
   static const String attendanceToday = '/api/attendance/today/';
+  static const String workLocations = '/api/work-locations/';
 
   static const String locations = '/api/locations/';
   static const String locationsBulk = '/api/locations/bulk_upload/';
@@ -49,8 +50,16 @@ class ApiConfig {
   static const String documentCategories = '/api/document-categories/';
   static const String documentRequests = '/api/document-requests/';
 
-  // Notifications
+  // Notifications — history over HTTP, live delivery over WebSocket.
   static const String notifications = '/api/notifications/';
+
+  static String get notificationsWs {
+    final http = baseUrl;
+    final ws = http.startsWith('https://')
+        ? http.replaceFirst('https://', 'wss://')
+        : http.replaceFirst('http://', 'ws://');
+    return '$ws/ws/notifications/';
+  }
 
   // Tracking
   static const String locationLogs = '/api/location-logs/';

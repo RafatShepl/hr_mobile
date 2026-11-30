@@ -1,3 +1,5 @@
+import '../utils/date_format.dart';
+
 class Attendance {
   final int id;
   final DateTime date;
@@ -22,9 +24,9 @@ class Attendance {
   factory Attendance.fromJson(Map<String, dynamic> json) {
     return Attendance(
       id: json['id'],
-      date: DateTime.parse(json['date']),
-      checkIn: json['check_in'] != null ? DateTime.parse(json['check_in']) : null,
-      checkOut: json['check_out'] != null ? DateTime.parse(json['check_out']) : null,
+      date: DateTime.parse(json['date'].toString()),
+      checkIn: parseApiDateTime(json['check_in']),
+      checkOut: parseApiDateTime(json['check_out']),
       status: json['status'] ?? 'present',
       workHours: double.tryParse((json['work_hours'] ?? '0').toString()) ?? 0,
       overtimeHours: double.tryParse((json['overtime_hours'] ?? '0').toString()) ?? 0,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/notification_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
@@ -32,6 +33,37 @@ class HRApp extends StatelessWidget {
   }
 }
 
+/// Opens the notification socket while the user is signed in, and closes it on logout.
+class _LiveSession extends StatefulWidget {
+  const _LiveSession();
+
+  @override
+  State<_LiveSession> createState() => _LiveSessionState();
+}
+
+class _LiveSessionState extends State<_LiveSession> {
+  NotificationProvider? _notes;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final notes = context.read<NotificationProvider>();
+    if (!identical(_notes, notes)) {
+      _notes = notes;
+      notes.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _notes?.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const HomeScreen();
+}
+
 class _Root extends StatelessWidget {
   const _Root();
 
@@ -41,7 +73,7 @@ class _Root extends StatelessWidget {
       builder: (_, auth, __) {
         if (auth.isLoading) return const SplashScreen();
         if (!auth.isAuthenticated) return const LoginScreen();
-        return const HomeScreen();
+        return const _LiveSession();
       },
     );
   }

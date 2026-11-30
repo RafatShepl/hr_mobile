@@ -223,13 +223,7 @@ class _PayrollProvider_DetailCard extends StatelessWidget {
     );
   }
 
-Widget _row(
-  String label,
-  String value, {
-  Color? color,
-  bool bold = false,
-  double size = 14,
-}) {
+  Widget _row(String label, String value, {Color? color, bool bold = false, double size = 14}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(

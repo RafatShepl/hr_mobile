@@ -3,7 +3,7 @@ class LeaveType {
   final String name;
   final int annualQuota;
   final bool requiresApproval;
-  final String? icon;
+  final bool requiresAttachment;
   final String? color;
 
   LeaveType({
@@ -11,7 +11,7 @@ class LeaveType {
     required this.name,
     required this.annualQuota,
     this.requiresApproval = true,
-    this.icon,
+    this.requiresAttachment = false,
     this.color,
   });
 
@@ -20,11 +20,10 @@ class LeaveType {
         name: j['name'] ?? '',
         annualQuota: j['annual_quota'] ?? 0,
         requiresApproval: j['requires_approval'] ?? true,
-        icon: j['icon'],
+        requiresAttachment: j['requires_attachment'] ?? false,
         color: j['color'],
       );
 }
-
 
 class LeaveBalance {
   final int leaveTypeId;
@@ -43,16 +42,30 @@ class LeaveBalance {
     required this.year,
   });
 
-  factory LeaveBalance.fromJson(Map<String, dynamic> j) => LeaveBalance(
-        leaveTypeId: j['leave_type'] ?? j['leave_type_id'] ?? 0,
-        leaveTypeName: j['leave_type_name'] ?? '',
-        totalDays: (j['total_days'] as num?)?.toDouble() ?? 0,
-        usedDays: (j['used_days'] as num?)?.toDouble() ?? 0,
-        remainingDays: (j['remaining_days'] as num?)?.toDouble() ?? 0,
-        year: j['year'] ?? DateTime.now().year,
-      );
+  factory LeaveBalance.fromJson(Map<String, dynamic> j) {
+    final typeData = j['leave_type_data'];
+    final typeName = typeData is Map
+        ? (typeData['name'] ?? '').toString()
+        : (j['leave_type_name'] ?? '').toString();
+    final allocated = (j['allocated'] as num?)?.toDouble()
+        ?? (j['total_days'] as num?)?.toDouble()
+        ?? 0;
+    final used = (j['used'] as num?)?.toDouble()
+        ?? (j['used_days'] as num?)?.toDouble()
+        ?? 0;
+    final remaining = (j['remaining'] as num?)?.toDouble()
+        ?? (j['remaining_days'] as num?)?.toDouble()
+        ?? (allocated - used);
+    return LeaveBalance(
+      leaveTypeId: j['leave_type'] ?? j['leave_type_id'] ?? 0,
+      leaveTypeName: typeName,
+      totalDays: allocated,
+      usedDays: used,
+      remainingDays: remaining,
+      year: j['year'] ?? DateTime.now().year,
+    );
+  }
 }
-
 
 class LeaveRequest {
   final int id;
@@ -79,18 +92,27 @@ class LeaveRequest {
     required this.createdAt,
   });
 
-  factory LeaveRequest.fromJson(Map<String, dynamic> j) => LeaveRequest(
-        id: j['id'] as int,
-        leaveTypeId: j['leave_type'] ?? 0,
-        leaveTypeName: j['leave_type_name'] ?? '',
-        startDate: DateTime.parse(j['start_date']),
-        endDate: DateTime.parse(j['end_date']),
-        days: (j['days'] as num?)?.toDouble() ?? 0,
-        status: j['status'] ?? 'pending',
-        reason: j['reason'] ?? '',
-        rejectionReason: j['rejection_reason'],
-        createdAt: DateTime.parse(j['created_at']),
-      );
+  factory LeaveRequest.fromJson(Map<String, dynamic> j) {
+    final typeData = j['leave_type_data'];
+    final typeName = typeData is Map
+        ? (typeData['name'] ?? '').toString()
+        : (j['leave_type_name'] ?? '').toString();
+    final days = (j['days_count'] as num?)?.toDouble()
+        ?? (j['days'] as num?)?.toDouble()
+        ?? 0;
+    return LeaveRequest(
+      id: j['id'] as int,
+      leaveTypeId: j['leave_type'] ?? 0,
+      leaveTypeName: typeName,
+      startDate: DateTime.parse(j['start_date']),
+      endDate: DateTime.parse(j['end_date']),
+      days: days,
+      status: j['status'] ?? 'pending',
+      reason: j['reason'] ?? '',
+      rejectionReason: j['review_notes'] ?? j['rejection_reason'],
+      createdAt: DateTime.parse(j['created_at']),
+    );
+  }
 
   bool get isPending => status == 'pending';
   bool get isApproved => status == 'approved';

@@ -28,21 +28,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {
-    compilerOptions {
-        jvmTarget.set(
-            org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        )
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
     }
-   }
 
-defaultConfig {
-    applicationId = "com.anvil.hr"
-    minSdk = 26 // Change from flutter.minSdkVersion or 24 to 26
-    targetSdk = flutter.targetSdkVersion
-    versionCode = flutter.versionCode
-    versionName = flutter.versionName
-}
+    defaultConfig {
+        applicationId = "com.anvil.hr"
+        minSdk = 23      // GPS / background services require 23+
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        multiDexEnabled = true
+    }
 
     signingConfigs {
         if (hasReleaseKey) {
@@ -74,7 +71,6 @@ defaultConfig {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    implementation("com.google.android.play:core:1.10.3")
 }
 
 flutter {

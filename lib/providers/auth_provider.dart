@@ -60,6 +60,36 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Update personal fields and refresh local user state.
+  Future<bool> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? phone,
+    String? email,
+    String? password,
+  }) async {
+    _error = null;
+    final data = <String, dynamic>{};
+    if (firstName != null) data['first_name'] = firstName;
+    if (lastName != null) data['last_name'] = lastName;
+    if (phone != null) data['phone'] = phone;
+    if (email != null) data['email'] = email;
+    if (password != null && password.isNotEmpty) data['password'] = password;
+    if (data.isEmpty) return true;
+
+    try {
+      final raw = await _service.updateMe(data);
+      _user = AppUser.fromJson(raw);
+      _employee = raw['employee'] is Map ? Map<String, dynamic>.from(raw['employee']) : _employee;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = 'تعذر حفظ البيانات';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     await _service.logout();
     _user = null;

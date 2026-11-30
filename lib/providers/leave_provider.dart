@@ -38,13 +38,16 @@ class LeaveProvider extends ChangeNotifier {
     required DateTime startDate,
     required DateTime endDate,
     required String reason,
+    String? attachmentPath,
   }) async {
     try {
+      error = null;
       final req = await _service.createRequest(
         leaveTypeId: leaveTypeId,
         startDate: startDate,
         endDate: endDate,
         reason: reason,
+        attachmentPath: attachmentPath,
       );
       requests.insert(0, req);
       notifyListeners();

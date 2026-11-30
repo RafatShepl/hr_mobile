@@ -5,9 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import '../config/api.dart';
 import 'api_client.dart';
 
-/// Foreground location tracking. The full implementation uses
-/// [flutter_background_service] to keep tracking when the app is
-/// backgrounded; see lib/services/background_service.dart for that wiring.
+/// Foreground location tracking while the app is open.
 class TrackingService {
   final _api = ApiClient.instance;
   StreamSubscription<Position>? _subscription;
@@ -69,7 +67,14 @@ class TrackingService {
     }
   }
 
+  /// High-accuracy one-shot fix — full GPS precision for attendance / geofence.
   Future<Position> currentLocation() async {
-    return Geolocator.getCurrentPosition();
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 0,
+        timeLimit: Duration(seconds: 25),
+      ),
+    );
   }
 }

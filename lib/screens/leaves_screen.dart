@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -78,7 +79,6 @@ class _LeavesScreenState extends State<LeavesScreen> with SingleTickerProviderSt
   }
 }
 
-
 class _BalancesTab extends StatelessWidget {
   final List<LeaveBalance> balances;
   const _BalancesTab({required this.balances});
@@ -146,7 +146,6 @@ class _BalancesTab extends StatelessWidget {
   }
 }
 
-
 class _RequestsTab extends StatelessWidget {
   final List<LeaveRequest> requests;
   final Future<bool> Function(int) onCancel;
@@ -173,9 +172,15 @@ class _RequestsTab extends StatelessWidget {
             ),
             title: Text(r.leaveTypeName, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(
-              '${df.format(r.startDate)} → ${df.format(r.endDate)} (${r.days.toStringAsFixed(1)} يوم)',
+              [
+                '${df.format(r.startDate)} → ${df.format(r.endDate)} (${r.days.toStringAsFixed(0)} يوم)',
+                if (r.reason.isNotEmpty) 'السبب: ${r.reason}',
+                if (r.isRejected && (r.rejectionReason?.isNotEmpty ?? false))
+                  'ملاحظات: ${r.rejectionReason}',
+              ].join('\n'),
               style: const TextStyle(fontSize: 12),
             ),
+            isThreeLine: true,
             trailing: r.isPending
                 ? IconButton(
                     icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),
@@ -211,7 +216,6 @@ class _RequestsTab extends StatelessWidget {
       };
 }
 
-
 class _NewLeaveRequestSheet extends StatefulWidget {
   const _NewLeaveRequestSheet();
 
@@ -224,7 +228,15 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
   DateTime? _start;
   DateTime? _end;
   final _reason = TextEditingController();
+  String? _attachmentPath;
+  String? _attachmentName;
   bool _submitting = false;
+
+  int? get _daysCount {
+    if (_start == null || _end == null) return null;
+    if (_end!.isBefore(_start!)) return null;
+    return _end!.difference(_start!).inDays + 1;
+  }
 
   @override
   void dispose() {
@@ -236,6 +248,7 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
   Widget build(BuildContext context) {
     final lp = context.watch<LeaveProvider>();
     final df = DateFormat('yyyy-MM-dd');
+    final needsAttachment = _type?.requiresAttachment == true;
 
     return Container(
       padding: EdgeInsets.only(
@@ -255,17 +268,35 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
           children: [
             const Text('طلب إجازة جديد',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text(
+              'الحقول المطلوبة: نوع الإجازة، من، إلى، السبب'
+              ' — والمرفق إن كان النوع يتطلبه',
+              style: TextStyle(fontSize: 12, color: AppColors.gray500),
+            ),
             const SizedBox(height: 16),
 
             DropdownButtonFormField<LeaveType>(
               initialValue: _type,
               decoration: const InputDecoration(
-                labelText: 'نوع الإجازة',
+                labelText: 'نوع الإجازة *',
                 border: OutlineInputBorder(),
               ),
-              items: lp.types.map((t) =>
-                  DropdownMenuItem(value: t, child: Text(t.name))).toList(),
-              onChanged: (v) => setState(() => _type = v),
+              items: lp.types
+                  .map((t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(
+                          t.requiresAttachment ? '${t.name} (يتطلب مرفق)' : t.name,
+                        ),
+                      ))
+                  .toList(),
+              onChanged: (v) => setState(() {
+                _type = v;
+                if (v?.requiresAttachment != true) {
+                  _attachmentPath = null;
+                  _attachmentName = null;
+                }
+              }),
             ),
             const SizedBox(height: 12),
 
@@ -275,7 +306,7 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
                   child: OutlinedButton.icon(
                     onPressed: () => _pick(true),
                     icon: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(_start != null ? df.format(_start!) : 'من'),
+                    label: Text(_start != null ? df.format(_start!) : 'من *'),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -283,19 +314,38 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
                   child: OutlinedButton.icon(
                     onPressed: () => _pick(false),
                     icon: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(_end != null ? df.format(_end!) : 'إلى'),
+                    label: Text(_end != null ? df.format(_end!) : 'إلى *'),
                   ),
                 ),
               ],
             ),
+            if (_daysCount != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'عدد الأيام: $_daysCount',
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+              ),
+            ],
             const SizedBox(height: 12),
 
             TextField(
               controller: _reason,
               maxLines: 3,
               decoration: const InputDecoration(
-                labelText: 'السبب',
+                labelText: 'السبب *',
                 border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            OutlinedButton.icon(
+              onPressed: _pickAttachment,
+              icon: Icon(
+                needsAttachment ? Icons.attach_file : Icons.attach_file_outlined,
+              ),
+              label: Text(
+                _attachmentName ??
+                    (needsAttachment ? 'المرفق * (مطلوب)' : 'المرفق (اختياري)'),
               ),
             ),
             const SizedBox(height: 20),
@@ -308,8 +358,10 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
               onPressed: _submitting ? null : _submit,
               child: _submitting
                   ? const SizedBox(
-                      height: 20, width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
                   : const Text('إرسال الطلب', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
@@ -337,31 +389,60 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> {
     }
   }
 
+  Future<void> _pickAttachment() async {
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    setState(() {
+      _attachmentPath = file.path;
+      _attachmentName = file.name;
+    });
+  }
+
   Future<void> _submit() async {
     if (_type == null || _start == null || _end == null || _reason.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى تعبئة كل الحقول')),
-      );
+      _toast('يرجى تعبئة الحقول المطلوبة: النوع، من، إلى، السبب');
       return;
     }
+    if (_end!.isBefore(_start!)) {
+      _toast('تاريخ النهاية يجب أن يكون بعد أو يساوي تاريخ البداية');
+      return;
+    }
+    if (_type!.requiresAttachment && (_attachmentPath == null || _attachmentPath!.isEmpty)) {
+      _toast('هذا النوع يتطلب مرفقاً');
+      return;
+    }
+
     setState(() => _submitting = true);
-    final ok = await context.read<LeaveProvider>().submit(
-          leaveTypeId: _type!.id,
-          startDate: _start!,
-          endDate: _end!,
-          reason: _reason.text.trim(),
-        );
+    final provider = context.read<LeaveProvider>();
+    final ok = await provider.submit(
+      leaveTypeId: _type!.id,
+      startDate: _start!,
+      endDate: _end!,
+      reason: _reason.text.trim(),
+      attachmentPath: _attachmentPath,
+    );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (ok) {
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إرسال الطلب بنجاح')),
-      );
+      _toast('تم إرسال الطلب بنجاح');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('فشل الإرسال — تحقق من الاتصال')),
-      );
+      _toast(_friendlyError(provider.error) ?? 'فشل الإرسال — تحقق من البيانات');
     }
+  }
+
+  String? _friendlyError(String? raw) {
+    if (raw == null) return null;
+    // Prefer API detail / field errors from DioException string if present.
+    if (raw.contains('end_date')) return 'تاريخ النهاية غير صالح';
+    if (raw.contains('attachment')) return 'المرفق مطلوب لهذا النوع';
+    if (raw.contains('leave_type')) return 'نوع الإجازة مطلوب';
+    if (raw.contains('reason')) return 'السبب مطلوب';
+    if (raw.contains('No employee profile')) return 'لا يوجد ملف موظف مرتبط بالحساب';
+    return raw.length > 120 ? '${raw.substring(0, 120)}…' : raw;
+  }
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 }
