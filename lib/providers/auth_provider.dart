@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/user.dart';
@@ -84,10 +85,30 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = 'تعذر حفظ البيانات';
+      _error = _formatError(e);
       notifyListeners();
       return false;
     }
+  }
+
+  String _formatError(Object e) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map) {
+        if (data['detail'] != null) return data['detail'].toString();
+        final parts = <String>[];
+        data.forEach((key, value) {
+          if (value is List && value.isNotEmpty) {
+            parts.add(value.first.toString());
+          } else if (value != null) {
+            parts.add(value.toString());
+          }
+        });
+        if (parts.isNotEmpty) return parts.join('\n');
+      }
+      return e.message ?? 'تعذر حفظ البيانات';
+    }
+    return 'تعذر حفظ البيانات';
   }
 
   Future<void> logout() async {

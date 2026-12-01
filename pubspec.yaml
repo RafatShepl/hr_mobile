@@ -38,6 +38,7 @@ dependencies:
   # Utilities
   device_info_plus: ^12.4.0
   network_info_plus: ^7.0.0
+  geocoding: ^5.0.1
 
 dev_dependencies:
   flutter_test:

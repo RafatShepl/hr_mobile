@@ -38,6 +38,25 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     super.dispose();
   }
 
+  String _workTypeLabel(Object? value) {
+    return switch (value?.toString()) {
+      'office' => 'مكتبي',
+      'field' => 'ميداني',
+      'hybrid' => 'مختلط',
+      _ => value?.toString() ?? '-',
+    };
+  }
+
+  String _statusLabel(Object? value) {
+    return switch (value?.toString()) {
+      'active' => 'نشط',
+      'on_leave' => 'في إجازة',
+      'suspended' => 'موقوف',
+      'terminated' => 'منتهي العمل',
+      _ => value?.toString() ?? '-',
+    };
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -76,9 +95,26 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                   ('الرقم الوظيفي', '${emp['employee_id'] ?? '-'}'),
                   ('القسم', '${emp['department_name'] ?? '-'}'),
                   ('المسمى', '${emp['position_title'] ?? '-'}'),
+                  ('نوع العمل', _workTypeLabel(emp['work_type'])),
+                  ('الحالة', _statusLabel(emp['status'])),
                 ],
               ),
               const SizedBox(height: 16),
+            ] else ...[
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFfef2f2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFfecaca)),
+                ),
+                child: const Text(
+                  'لا يوجد ملف موظف مرتبط بالحساب. يمكنك تحديث بيانات الاتصال فقط.',
+                  style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+              ),
             ],
             TextFormField(
               controller: _firstName,

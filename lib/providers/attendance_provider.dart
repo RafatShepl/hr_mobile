@@ -7,6 +7,7 @@ import '../models/attendance.dart';
 import '../models/work_location.dart';
 import '../services/attendance_service.dart';
 import '../services/tracking_service.dart';
+import '../utils/geo.dart';
 
 class AttendanceProvider extends ChangeNotifier {
   final _service = AttendanceService();
@@ -14,6 +15,7 @@ class AttendanceProvider extends ChangeNotifier {
 
   Attendance? _today;
   bool _loading = false;
+  String? _loadError;
   List<WorkLocation> _locations = [];
   GeofenceStatus _geofence = const GeofenceStatus(checking: true);
   Timer? _tickTimer;
@@ -21,6 +23,7 @@ class AttendanceProvider extends ChangeNotifier {
 
   Attendance? get today => _today;
   bool get loading => _loading;
+  String? get loadError => _loadError;
   bool get isCheckedIn => _today?.isCheckedIn ?? false;
   bool get isCheckedOut => _today?.isCheckedOut ?? false;
   GeofenceStatus get geofence => _geofence;
@@ -58,11 +61,19 @@ class AttendanceProvider extends ChangeNotifier {
 
   Future<void> loadToday() async {
     _loading = true;
+    _loadError = null;
     notifyListeners();
     try {
       _today = await _service.today();
       _locations = await _service.workLocations();
-    } catch (_) {}
+    } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('No employee profile')) {
+        _loadError = 'لا يوجد ملف موظف مرتبط بالحساب';
+      } else {
+        _loadError = 'تعذر تحميل بيانات الحضور';
+      }
+    }
     _loading = false;
     _syncTickTimer();
     notifyListeners();
@@ -113,12 +124,19 @@ class AttendanceProvider extends ChangeNotifier {
       }
 
       final place = insideLoc ?? nearest;
+      // Company address is bound from location coordinates.
+      // Prefer live reverse-geocode; fall back to backend-resolved address.
+      String? resolvedAddress;
+      if (place != null) {
+        resolvedAddress = await addressFromCoordinates(place.latitude, place.longitude);
+        if ((resolvedAddress == null || resolvedAddress.isEmpty) && place.address.isNotEmpty) {
+          resolvedAddress = place.address;
+        }
+      }
       _geofence = GeofenceStatus(
         inside: insideLoc != null,
         locationName: place?.name,
-        locationAddress: (place?.address.isNotEmpty ?? false) ? place!.address : null,
-        placeLatitude: place?.latitudeRaw,
-        placeLongitude: place?.longitudeRaw,
+        locationAddress: resolvedAddress,
         distanceMeters: insideLoc != null
             ? Geolocator.distanceBetween(
                 pos.latitude, pos.longitude, insideLoc.latitude, insideLoc.longitude,

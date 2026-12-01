@@ -12,9 +12,16 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController(text: 'admin@hr.local');
-  final _password = TextEditingController(text: 'Admin@2026');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _hidePassword = true;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

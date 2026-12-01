@@ -51,7 +51,31 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            // Location / geofence status — full coords, no truncation
+            if (att.loadError != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Material(
+                  color: const Color(0xFFfef2f2),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, color: AppColors.danger),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            att.loadError!,
+                            style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            // Location / geofence status — place name, not raw coordinates
             Container(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -75,9 +99,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     size: 48,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'موقعك الحالي',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                  Text(
+                    geo.checking ? 'موقعك الحالي' : geo.placeLabel,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -93,43 +118,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       style: const TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
-                  if (geo.currentCoordsLabel != null) ...[
-                    const SizedBox(height: 10),
-                    const Text(
-                      'إحداثياتك',
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
-                    ),
-                    SelectableText(
-                      geo.currentCoordsLabel!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                    if (geo.accuracyMeters != null)
-                      Text(
-                        'دقة GPS: ±${geo.accuracyMeters!.round()} م',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
-                      ),
-                  ],
-                  if (geo.placeCoordsLabel != null) ...[
-                    const SizedBox(height: 10),
-                    const Text(
-                      'موقع الشركة (كامل)',
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
-                    ),
-                    SelectableText(
-                      geo.placeCoordsLabel!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
-                      ),
+                  if (geo.accuracyMeters != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'دقة GPS: ±${geo.accuracyMeters!.round()} م',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
                     ),
                   ],
                   if (geo.checking)
@@ -167,19 +160,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     const Divider(),
                     _Row(
                       label: 'الموقع',
-                      value: inside
-                          ? 'داخل الشركة'
-                          : outside
-                              ? 'خارج الشركة'
-                              : '—',
+                      value: geo.checking
+                          ? '—'
+                          : inside
+                              ? 'داخل ${geo.placeLabel}'
+                              : outside
+                                  ? 'خارج ${geo.placeLabel}'
+                                  : geo.placeLabel,
                     ),
-                    if (geo.currentCoordsLabel != null) ...[
+                    if (geo.locationAddress != null) ...[
                       const Divider(),
-                      _Row(label: 'إحداثياتك', value: geo.currentCoordsLabel!),
-                    ],
-                    if (geo.placeCoordsLabel != null) ...[
-                      const Divider(),
-                      _Row(label: 'موقع الشركة', value: geo.placeCoordsLabel!),
+                      _Row(label: 'العنوان', value: geo.locationAddress!),
                     ],
                     const Divider(),
                     _Row(label: 'وقت الدخول', value: fmtTime12(att.today?.checkIn)),

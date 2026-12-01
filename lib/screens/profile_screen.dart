@@ -13,6 +13,8 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
+    final emp = auth.employee;
+    final avatarUrl = user?.avatarUrl;
 
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
@@ -26,10 +28,19 @@ class ProfileScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 48,
                   backgroundColor: AppColors.primaryLight,
-                  child: Text(
-                    user?.initials ?? '?',
-                    style: const TextStyle(color: AppColors.primaryDark, fontSize: 28, fontWeight: FontWeight.w800),
-                  ),
+                  backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty)
+                      ? NetworkImage(avatarUrl)
+                      : null,
+                  child: (avatarUrl == null || avatarUrl.isEmpty)
+                      ? Text(
+                          user?.initials ?? '?',
+                          style: const TextStyle(
+                            color: AppColors.primaryDark,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 Text(user?.fullName ?? '-', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -37,6 +48,33 @@ class ProfileScreen extends StatelessWidget {
                 Text(user?.roleArabic ?? '', style: const TextStyle(color: AppColors.gray500)),
                 const SizedBox(height: 4),
                 Text(user?.email ?? '', style: const TextStyle(color: AppColors.gray400, fontSize: 13)),
+                if (emp != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    [
+                      if (emp['employee_id'] != null) '#${emp['employee_id']}',
+                      if (emp['department_name'] != null) emp['department_name'].toString(),
+                      if (emp['position_title'] != null) emp['position_title'].toString(),
+                    ].where((e) => e.toString().trim().isNotEmpty).join(' · '),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFfef2f2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'لا يوجد ملف موظف مرتبط بالحساب. تواصل مع الموارد البشرية لتفعيل حسابك.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
